@@ -71,7 +71,11 @@ impl Db {
         ];
 
         for pragma in pragmas {
-            db.execute_unprepared(pragma).await?;
+            db.execute(sea_orm::Statement::from_string(
+                sea_orm::DatabaseBackend::Sqlite,
+                pragma.to_string(),
+            ))
+            .await?;
         }
 
         Ok(())

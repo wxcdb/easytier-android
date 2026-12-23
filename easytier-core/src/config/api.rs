@@ -1,6 +1,8 @@
 //! Portable conversion between the shared TOML model and management schema.
 
-use easytier_proto::api::manage::{self, NetworkConfig, NetworkingMethod};
+use easytier_proto::api::manage::{
+    self, NetworkConfig, NetworkingMethod, PortForwardConfig as ApiPortForwardConfig,
+};
 
 use optionize::Optionizable as _;
 
@@ -75,11 +77,19 @@ pub fn network_config_from_toml(config: &TomlConfig) -> NetworkConfig {
         })
         .collect();
 
-    result.port_forwards = config
-        .get_port_forwards()
-        .into_iter()
-        .map(Into::into)
-        .collect();
+    let port_forwards = config.get_port_forwards();
+    if !port_forwards.is_empty() {
+        result.port_forwards = port_forwards
+            .iter()
+            .map(|forward| ApiPortForwardConfig {
+                proto: forward.proto.clone(),
+                bind_ip: forward.bind_addr.ip().to_string(),
+                bind_port: forward.bind_addr.port() as u32,
+                dst_ip: forward.dst_addr.ip().to_string(),
+                dst_port: forward.dst_addr.port() as u32,
+            })
+            .collect();
+    }
 
     if let Some(vpn_config) = config.get_vpn_portal_config() {
         result.vpn_portal_config = Some(manage::VpnPortalConfig {

@@ -34,14 +34,10 @@ where
     L: SocketListener<Accepted = Box<dyn Tunnel>> + 'static,
 {
     fn new(listener: L, process_runtime: Arc<CoreProcessRuntime>) -> Self {
-        let mut management = Self {
+        Self {
             server: StandAloneServer::new(listener),
             process_runtime,
-        };
-        if management.server.listener_url().scheme() == "tcp" {
-            management.set_whitelist(None);
         }
-        management
     }
 
     fn set_whitelist(&mut self, whitelist: Option<Vec<IpCidr>>) {

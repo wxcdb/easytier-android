@@ -124,8 +124,15 @@ async function loadModuleConfig(): Promise<void> {
   moduleReady.value = true
 }
 
+function preferredLanguage(): Language {
+  const savedLanguage = localStorage.getItem('lang')
+  if (savedLanguage === 'cn' || savedLanguage === 'en')
+    return savedLanguage
+  return navigator.language.toLowerCase().startsWith('zh') ? 'cn' : 'en'
+}
+
 async function initialize(): Promise<void> {
-  await I18nUtils.loadLanguageAsync(I18nUtils.preferredLanguage())
+  await I18nUtils.loadLanguageAsync(preferredLanguage())
 
   if (!isModuleWebUi)
     return

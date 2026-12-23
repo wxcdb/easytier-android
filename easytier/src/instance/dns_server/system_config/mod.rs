@@ -10,9 +10,6 @@ pub mod darwin;
 #[cfg(target_os = "linux")]
 pub mod linux;
 
-#[cfg(target_os = "linux")]
-pub mod resolv_conf;
-
 #[derive(Default, Debug)]
 pub struct OSConfig {
     pub nameservers: Vec<String>,
@@ -29,17 +26,6 @@ pub trait SystemConfig: Send + Sync {
     /// Reapply owned settings if the platform resolver lost them.
     fn refresh(&self) -> std::io::Result<()> {
         Ok(())
-    }
-
-    /// Recover a persistent file takeover before loading its original upstreams.
-    fn needs_resolv_conf_recovery(&self) -> bool {
-        false
-    }
-
-    /// The original resolver file, when the OS cannot route DNS by domain.
-    /// Read this before redirecting system queries to the existing DNS server.
-    fn original_resolv_conf(&self) -> std::io::Result<Option<String>> {
-        Ok(None)
     }
 
     fn set_dns(&self, cfg: &OSConfig) -> std::io::Result<()>;

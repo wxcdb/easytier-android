@@ -4,8 +4,6 @@ use clap::Command;
 use clap_complete::{Generator, Shell};
 
 mod arch;
-#[cfg(feature = "management")]
-pub mod derp_map;
 mod gateway;
 mod host_runtime;
 pub mod instance;

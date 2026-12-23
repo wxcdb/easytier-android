@@ -10,7 +10,6 @@ import (
 )
 
 const createConfigVersion = 14
-const updateConfigVersion = 1
 const webClientConfigVersion = 1
 
 type createEnvelope struct {
@@ -63,21 +62,6 @@ func encodeCreateEnvelope(
 	})
 	if err != nil {
 		return nil, fmt.Errorf("encode EasyTier create envelope: %w", err)
-	}
-	return encoded, nil
-}
-
-func encodeEnvironmentUpdate(snapshot platform.EnvironmentSnapshot) ([]byte, error) {
-	environment, err := encodeEnvironmentSnapshot(snapshot)
-	if err != nil {
-		return nil, err
-	}
-	encoded, err := json.Marshal(map[string]any{
-		"version":     updateConfigVersion,
-		"environment": environment,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("encode EasyTier environment update: %w", err)
 	}
 	return encoded, nil
 }
@@ -165,7 +149,7 @@ func encodeEnvironmentSnapshot(
 		}
 	}
 	for index, address := range snapshot.LocalIPs {
-		if !address.IsValid() || address.Zone() != "" {
+		if !address.IsValid() {
 			return environmentSnapshot{}, fmt.Errorf("local IP %d is invalid", index)
 		}
 		encoded.LocalIPs[index] = address.String()
@@ -206,5 +190,5 @@ func encodeOptionalIP(
 }
 
 func isIPv6(address netip.Addr) bool {
-	return address.Is6() && !address.Is4In6() && address.Zone() == ""
+	return address.Is6() && !address.Is4In6()
 }

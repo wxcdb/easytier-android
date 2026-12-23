@@ -1,6 +1,6 @@
 import type { Mode } from './mode'
 import { invoke } from '@tauri-apps/api/core'
-import { NetworkTypes } from 'easytier-frontend-lib'
+import { NetworkTypes } from 'easytier-frontend-lib/core'
 import { parseStoredConfigs } from './backend'
 
 interface Snapshot {

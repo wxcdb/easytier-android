@@ -184,37 +184,25 @@ impl RequestHandler for CatalogRequestHandler {
         request: &Request,
         response_handle: R,
     ) -> ResponseInfo {
-        select_authority(&self.catalog, request)
-            .await
-            .catalog
-            .handle_request(request, response_handle)
-            .await
+        handle_request(&self.catalog, request, response_handle).await
     }
 }
 
-pub(super) struct SelectedAuthority {
-    pub catalog: Catalog,
-    pub forwarding: bool,
-}
-
-async fn select_authority(catalog: &RwLock<Catalog>, request: &Request) -> SelectedAuthority {
+async fn handle_request<R: ResponseHandler>(
+    catalog: &RwLock<Catalog>,
+    request: &Request,
+    response_handle: R,
+) -> ResponseInfo {
     let mut selected = Catalog::new();
-    let mut forwarding = false;
     if let Ok(info) = request.request_info() {
         let name = info.query.name();
         if let Some(authorities) = catalog.read().await.find(name).cloned() {
-            forwarding = authorities
-                .iter()
-                .any(|authority| authority.zone_type() == ZoneType::External);
             selected.upsert(name.clone(), authorities);
         }
     }
     // Only authority selection needs the shared index. Upstream I/O must not
     // hold its lock or delay publication of a new batch.
-    SelectedAuthority {
-        catalog: selected,
-        forwarding,
-    }
+    selected.handle_request(request, response_handle).await
 }
 
 pub fn build_authority(origin: &rr::LowerName, records: &[Record]) -> Result<InMemoryAuthority> {
@@ -253,35 +241,31 @@ impl Server {
         }
 
         // use forwarder authority for the root zone
-        // A persistent file takeover must recover the original resolver before
-        // reading it. Its owner installs this same root authority after election.
-        if !config.defer_system_forwarder() {
-            let system_conf = read_system_conf()
-                .unwrap_or((get_default_resolver_config(), ResolverOpts::default()));
-            let forward_config = ForwardConfig {
-                name_servers: system_conf
-                    .0
-                    .name_servers()
-                    .iter()
-                    .filter(|&x| {
-                        !config.excluded_forward_nameservers().iter().any(|address| {
-                            address.to_canonical() == x.socket_addr.ip().to_canonical()
-                        })
-                    })
-                    .cloned()
-                    .collect::<Vec<_>>()
-                    .into(),
-                options: Some(system_conf.1),
-            };
-            let auth = ForwardAuthority::builder_with_config(
-                forward_config,
-                TokioConnectionProvider::default(),
-            )
-            .build()
-            .unwrap();
+        let system_conf =
+            read_system_conf().unwrap_or((get_default_resolver_config(), ResolverOpts::default()));
+        let forward_config = ForwardConfig {
+            name_servers: system_conf
+                .0
+                .name_servers()
+                .iter()
+                .filter(|&x| {
+                    !config
+                        .excluded_forward_nameservers()
+                        .contains(&x.socket_addr.ip())
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+                .into(),
+            options: Some(system_conf.1),
+        };
+        let auth = ForwardAuthority::builder_with_config(
+            forward_config,
+            TokioConnectionProvider::default(),
+        )
+        .build()
+        .unwrap();
 
-            catalog.upsert(rr::Name::from_str(".")?.into(), vec![Arc::new(auth)]);
-        }
+        catalog.upsert(rr::Name::from_str(".")?.into(), vec![Arc::new(auth)]);
 
         let catalog = Arc::new(RwLock::new(catalog));
         let handler = CatalogRequestHandler::new(catalog.clone());
@@ -371,29 +355,6 @@ impl Server {
         self.local_zones.read().await.keys().cloned().collect()
     }
 
-    #[cfg(target_os = "linux")]
-    pub async fn set_forwarder_from_resolv_conf(&self, text: &str) -> Result<()> {
-        use hickory_resolver::config::NameServerConfigGroup;
-
-        let upstream = super::system_config::resolv_conf::takeover_upstream(text)?;
-        let (_, options) = hickory_resolver::system_conf::parse_resolv_conf(text)?;
-        let name_servers = NameServerConfigGroup::from_ips_clear(&[upstream], 53, true);
-        let authority = ForwardAuthority::builder_with_config(
-            ForwardConfig {
-                name_servers,
-                options: Some(options),
-            },
-            TokioConnectionProvider::default(),
-        )
-        .build()
-        .map_err(anyhow::Error::msg)?;
-        self.catalog
-            .write()
-            .await
-            .upsert(authority.origin().clone(), vec![Arc::new(authority)]);
-        Ok(())
-    }
-
     /// Publishes a complete batch under the same Catalog write lock used by
     /// authority selection. Keep the local CNAME lookup index in the same batch.
     pub async fn replace_zones(
@@ -419,8 +380,12 @@ impl Server {
         }
     }
 
-    pub(super) async fn select_authority(&self, request: &Request) -> SelectedAuthority {
-        select_authority(&self.catalog, request).await
+    pub async fn handle_request<R: ResponseHandler>(
+        &self,
+        request: &Request,
+        response_handle: R,
+    ) -> ResponseInfo {
+        handle_request(&self.catalog, request, response_handle).await
     }
 
     #[cfg(test)]

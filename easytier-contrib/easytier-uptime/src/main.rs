@@ -14,6 +14,7 @@ use db::{Db, operations::NodeOperations};
 use easytier::common::log;
 use health_checker::HealthChecker;
 use health_checker_manager::HealthCheckerManager;
+use std::env;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -46,14 +47,17 @@ async fn main() -> anyhow::Result<()> {
     // 解析命令行参数
     let args = Args::parse();
 
-    let admin_password = args
-        .admin_password
-        .unwrap_or(config.security.admin_password);
-    tracing::info!("Admin password configured: {}", !admin_password.is_empty());
-    let admin = Arc::new(api::AdminAuth::new(
-        admin_password,
-        &config.security.jwt_secret,
-    )?);
+    // 如果提供了管理员密码，设置环境变量
+    if let Some(password) = args.admin_password {
+        unsafe {
+            env::set_var("ADMIN_PASSWORD", password);
+        }
+    }
+
+    tracing::info!(
+        "Admin password configured: {}",
+        !config.security.admin_password.is_empty()
+    );
 
     // 创建数据库连接
     let db = Db::new(&config.database.path.to_string_lossy()).await?;
@@ -84,7 +88,6 @@ async fn main() -> anyhow::Result<()> {
 
     // 创建应用状态
     let app_state = crate::api::handlers::AppState {
-        admin,
         db: db.clone(),
         health_checker_manager: Arc::new(health_checker_manager),
     };

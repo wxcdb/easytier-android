@@ -41,7 +41,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   addPluginListener: mocks.addPluginListener,
 }))
 
-vi.mock('easytier-frontend-lib', () => ({
+vi.mock('easytier-frontend-lib/core', () => ({
   Utils: {
     UuidToStr: (value: unknown) => String(value),
     ipv4ToString: (address: { addr: string }) => address.addr,

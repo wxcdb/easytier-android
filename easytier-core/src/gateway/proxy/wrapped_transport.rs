@@ -13,12 +13,10 @@ use crate::{
     packet::{PacketType, ZCPacket, ZCPacketType},
     peers::{
         PeerPacketFilter, PeerPacketFilterResult,
-        error::Error,
         peer_manager::{PeerManagerCore, PipelineRegistrationGuard},
     },
     process_runtime::ProtectedTcpPortRegistry,
     socket::SocketContext,
-    tunnel::TunnelError,
 };
 
 #[cfg(all(feature = "proxy-packet", any(feature = "proxy-smoltcp-stack", test)))]
@@ -254,12 +252,7 @@ impl WrappedTransportProxyModule {
                 let transport = datagram.transport;
                 let role = datagram.role;
                 let packet = datagram.into_packet(peer_manager.my_peer_id());
-                // A full peer send queue drops the datagram and is counted by
-                // `peer_send_queue_full`; a congested peer would otherwise log
-                // one line per datagram.
-                if let Err(error) = peer_manager.send_msg_for_proxy(packet, peer_id).await
-                    && !matches!(error, Error::Tunnel(TunnelError::BufferFull))
-                {
+                if let Err(error) = peer_manager.send_msg_for_proxy(packet, peer_id).await {
                     tracing::error!(
                         ?error,
                         ?transport,

@@ -29,14 +29,14 @@ use super::{
         UdpSessionClose, UdpSessionCodec, UdpSessionConnectError, UdpSessionConnectRequest,
         UdpSessionConnector, UdpSessionDatagram, UdpSessionEnqueuePolicy, UdpSessionKey,
         UdpSessionKind, UdpSessionLayerControl, UdpSessionProtocol, UdpSessionRegistry,
-        UdpSessionSack, close_all_classified_udp_sessions, close_all_udp_sessions,
-        close_classified_udp_session, close_udp_session, create_udp_session_rings,
-        dispatch_payload_to_session, udp_session_registry_entry,
+        close_all_classified_udp_sessions, close_all_udp_sessions, close_classified_udp_session,
+        close_udp_session, create_udp_session_rings, dispatch_payload_to_session,
+        udp_session_registry_entry,
     },
     virtual_socket::{
         MAX_UDP_SESSION_DATAGRAM_SIZE, NoopUdpSessionStunResponder, PreferredIpv6Source,
         UdpSessionStunResponder, UdpSocketRecvMeta, UdpSocketSendMeta, VirtualUdpSocket,
-        VirtualUdpSocketFactory, send_to_with_pinned_source,
+        VirtualUdpSocketFactory,
     },
 };
 
@@ -172,7 +172,6 @@ where
             self.socket.clone(),
             local_addr,
             remote_addr,
-            None,
             protocol.session_kind(),
             UdpSessionCodec::Identity,
             rings,
@@ -233,8 +232,8 @@ where
             .await;
 
         match result {
-            Ok(sack) => {
-                let key = UdpSessionKey::new(sack.recv_addr, conn_id);
+            Ok(recv_addr) => {
+                let key = UdpSessionKey::new(recv_addr, conn_id);
                 if cleanup_guard.session_key() != Some(key) {
                     return Err(UdpSessionConnectError::InvalidPacket(format!(
                         "udp session was not registered: {key:?}"
@@ -249,7 +248,6 @@ where
                     self.socket.clone(),
                     local_addr,
                     key.peer_addr,
-                    sack.dst_ip,
                     UdpSessionKind::EasyTierMux,
                     UdpSessionCodec::EasyTierData { conn_id },
                     rings,
@@ -319,8 +317,8 @@ where
         conn_id: u32,
         magic: u64,
         control_rx: &mut mpsc::Receiver<UdpConnectControl>,
-        sack_rx: &mut watch::Receiver<Option<UdpSessionSack>>,
-    ) -> Result<UdpSessionSack, UdpSessionConnectError> {
+        sack_rx: &mut watch::Receiver<Option<SocketAddr>>,
+    ) -> Result<SocketAddr, UdpSessionConnectError> {
         let syn_packet = new_syn_packet(conn_id, magic).into_bytes();
         self.socket.send_to(&syn_packet, remote_addr).await?;
 
@@ -330,8 +328,8 @@ where
         tokio::pin!(resend_sleep);
 
         loop {
-            if let Some(sack) = *sack_rx.borrow_and_update() {
-                return Ok(sack);
+            if let Some(recv_addr) = *sack_rx.borrow_and_update() {
+                return Ok(recv_addr);
             }
 
             tokio::select! {
@@ -342,8 +340,8 @@ where
                             "udp sack channel closed".to_owned(),
                         ));
                     }
-                    if let Some(sack) = *sack_rx.borrow_and_update() {
-                        return Ok(sack);
+                    if let Some(recv_addr) = *sack_rx.borrow_and_update() {
+                        return Ok(recv_addr);
                     }
                 }
                 _ = &mut timeout => return Err(UdpSessionConnectError::Timeout),
@@ -621,17 +619,11 @@ where
             remote_addr,
             conn_id,
             &packet,
-            recv_meta,
             session_shutdown.subscribe(),
         ),
-        EasyTierUdpPacketKind::Sack => dispatch_sack_packet(
-            sessions,
-            pending_connects,
-            remote_addr,
-            conn_id,
-            &packet,
-            recv_meta,
-        ),
+        EasyTierUdpPacketKind::Sack => {
+            dispatch_sack_packet(sessions, pending_connects, remote_addr, conn_id, &packet)
+        }
         EasyTierUdpPacketKind::HolePunch => {
             let mut observed = false;
             if packet.udp_payload().len() == crate::packet::HOLE_PUNCH_PACKET_BODY_LEN as usize
@@ -732,7 +724,6 @@ fn dispatch_classified_udp_datagram<S>(
     S: VirtualUdpSocket,
 {
     let key = ClassifiedUdpSessionKey::new(protocol, remote_addr);
-    let dst_ip = datagram.dst_ip;
     if let Some(entry) = classified_sessions.get(&key) {
         let dispatched = dispatch_payload_to_session(
             &entry.incoming,
@@ -811,7 +802,6 @@ fn dispatch_classified_udp_datagram<S>(
         socket,
         local_addr,
         remote_addr,
-        dst_ip,
         protocol.session_kind(),
         UdpSessionCodec::Identity,
         rings,
@@ -821,7 +811,6 @@ fn dispatch_classified_udp_datagram<S>(
     accept_permit.send(session);
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn handle_new_easy_tier_mux_connect<S>(
     socket: Arc<S>,
     sessions: Arc<UdpSessionRegistry>,
@@ -829,7 +818,6 @@ pub(super) fn handle_new_easy_tier_mux_connect<S>(
     remote_addr: SocketAddr,
     conn_id: u32,
     packet: &ZCPacket,
-    recv_meta: UdpSocketRecvMeta,
     session_shutdown: watch::Receiver<bool>,
 ) -> bool
 where
@@ -849,13 +837,10 @@ where
     let magic = u64::from_le_bytes(payload[..8].try_into().unwrap());
     let key = UdpSessionKey::new(remote_addr, conn_id);
     let sack_packet = new_sack_packet(conn_id, magic).into_bytes();
-    let src_ip = recv_meta.dst_ip;
     if sessions.contains_key(&key) {
         let sessions = sessions.clone();
         tokio::spawn(async move {
-            if let Err(err) =
-                send_to_with_pinned_source(socket.as_ref(), &sack_packet, remote_addr, src_ip).await
-            {
+            if let Err(err) = socket.send_to(&sack_packet, remote_addr).await {
                 tracing::debug!(?err, ?key, "udp resend sack packet error");
                 close_udp_session(&sessions, key);
             }
@@ -884,7 +869,6 @@ where
         socket.clone(),
         local_addr,
         key.peer_addr,
-        src_ip,
         UdpSessionKind::EasyTierMux,
         UdpSessionCodec::EasyTierData { conn_id },
         rings,
@@ -892,9 +876,7 @@ where
         session_shutdown,
     );
     tokio::spawn(async move {
-        if let Err(err) =
-            send_to_with_pinned_source(socket.as_ref(), &sack_packet, remote_addr, src_ip).await
-        {
+        if let Err(err) = socket.send_to(&sack_packet, remote_addr).await {
             close_udp_session(&sessions, key);
             tracing::debug!(?err, ?key, "udp send sack packet error");
             return;
@@ -911,7 +893,6 @@ pub(super) fn dispatch_sack_packet(
     recv_addr: SocketAddr,
     conn_id: u32,
     packet: &ZCPacket,
-    recv_meta: UdpSocketRecvMeta,
 ) -> bool {
     let payload = packet.udp_payload();
     if payload.len() != 8 {
@@ -950,14 +931,7 @@ pub(super) fn dispatch_sack_packet(
         ));
         return true;
     }
-    if pending
-        .sack
-        .send(Some(UdpSessionSack {
-            recv_addr,
-            dst_ip: recv_meta.dst_ip,
-        }))
-        .is_err()
-    {
+    if pending.sack.send(Some(recv_addr)).is_err() {
         close_udp_session(sessions, new_key);
     }
     true

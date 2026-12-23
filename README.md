@@ -1,351 +1,211 @@
-# EasyTier
+# EasyTier Android
 
-[![Github release](https://img.shields.io/github/v/tag/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/releases)
-[![GitHub](https://img.shields.io/github/license/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/blob/main/LICENSE)
-[![GitHub last commit](https://img.shields.io/github/last-commit/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/commits/main)
-[![GitHub issues](https://img.shields.io/github/issues/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/issues)
-[![GitHub Core Actions](https://github.com/EasyTier/EasyTier/actions/workflows/core.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/core.yml)
-[![GitHub GUI Actions](https://github.com/EasyTier/EasyTier/actions/workflows/gui.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/gui.yml)
-[![GitHub Test Actions](https://github.com/EasyTier/EasyTier/actions/workflows/test.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/test.yml)
-[<img src="https://devin.ai/assets/askdeepwiki.png" alt="Ask DeepWiki" height="20"/>](https://deepwiki.com/EasyTier/EasyTier)
+基于 [EasyTier](https://github.com/EasyTier/EasyTier) 2.7.1 定制的 Android 客户端，使用 Tauri 2 + Vue 3 + TypeScript + Rust 构建。
 
-[简体中文](/README_CN.md) | [English](/README.md)
+本版本重点重做了移动端界面与交互：采用 iOS 风格卡片布局、统一字号体系，并把网络配置、运行状态、转发设置、主题语言等完整功能收敛到「网络 / 转发 / 设置」三个底部标签页中，适合手机日常使用。
 
-> ✨ A simple, secure, decentralized virtual private network solution powered by Rust and Tokio
+> 当前仓库为个人维护的 Android 定制版，包含移动端页面源码、Android 工程与构建配置。编译产物 APK 统一发布在 [Releases](https://github.com/wxcdb/easytier-android/releases) 页面，不提交到源码树。
 
-<p align="center">
-<img src="assets/config-page.png" width="300" alt="config page">
-<img src="assets/running-page.png" width="300" alt="running page">
-</p>
+---
 
-📚 **[Full Documentation](https://easytier.cn/en/)** | 🖥️ **[Web Console](https://easytier.cn/web)** | 📝 **[Download Releases](https://github.com/EasyTier/EasyTier/releases)** | **[Nightly](https://github.com/EasyTier/EasyTier/releases/tag/nightly)** | 🧩 **[Third Party Tools](https://easytier.cn/en/guide/installation_gui.html#third-party-graphical-interfaces)** | ❤️ **[Sponsor](#sponsor)**
+## 下载安装
 
-## Features
+前往 [Releases](https://github.com/wxcdb/easytier-android/releases/latest) 下载对应架构的 APK：
 
-### Core Features
+| 文件 | 适用设备 | 大小 | MD5 |
+| --- | --- | --- | --- |
+| `EasyTier-2.7.1-android-arm64-v8a-release.apk` | 绝大多数 Android 真机（arm64-v8a） | 26,559,569 字节 | `1E5943159357F6E9DA9DB31EE199ADC0` |
+| `EasyTier-2.7.1-android-x86_64-release.apk` | x86_64 模拟器 / 少数 x86 设备 | 30,131,278 字节 | `8579CE71BA0CF3C393130DD5182B1C98` |
 
-- 🔒 **Decentralized**: Nodes are equal and independent, no centralized services required  
-- 🚀 **Easy to Use**: Multiple operation methods via web, client, and command line  
-- 🌍 **Cross-Platform**: Supports Win/MacOS/Linux/FreeBSD/Android and X86/ARM/MIPS architectures  
-- 🔐 **Secure**: AES-GCM or WireGuard encryption, prevents man-in-the-middle attacks  
+- 应用包名：`com.kkrainbow.easytier`
+- 最低系统：Android 7.0（API 24）
+- 目标 SDK：Android 14（API 34）
+- 两个 APK 均已使用 `zipalign` 对齐并签名，可直接安装。
+- x86_64 版本已在模拟器完成界面与主要流程实测；arm64 版本完成构建与签名校验，建议在真机安装后按实际网络环境确认。
 
-### Advanced Capabilities
+---
 
-- 🔌 **Efficient NAT Traversal**: Supports UDP and IPv6 traversal, works with NAT4-NAT4 networks  
-- 🌐 **Subnet Proxy**: Nodes can share subnets for other nodes to access  
-- 🔄 **Intelligent Routing**: Latency priority and automatic route selection for best network experience  
-- ⚡ **High Performance**: Zero-copy throughout the entire link, supports TCP/UDP/WSS/WG protocols  
+## 界面预览
 
-### Network Optimization
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/home.png" width="240" alt="首页网络列表与运行拓扑卡" /><br />
+      <sub>首页：运行状态卡、运行拓扑卡与网络列表</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/status.png" width="240" alt="网络运行状态页" /><br />
+      <sub>状态页：拓扑、虚拟 IP、实时流量与节点信息</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/config.png" width="240" alt="网络配置编辑页" /><br />
+      <sub>配置页：基础设置、初始节点、端口转发与高级选项</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/forward.png" width="240" alt="转发页通道总览" /><br />
+      <sub>转发页：实例选择器、通道总览与分项开关</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/forward-editor.png" width="240" alt="转发设置底部编辑面板" /><br />
+      <sub>转发设置：页内底部弹层直接编辑同一份配置</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/settings.png" width="240" alt="设置页" /><br />
+      <sub>设置页：语言、主题、字号、配置服务器与日志</sub>
+    </td>
+    <td colspan="2" align="center">
+      <sub>截图来自 x86_64 模拟器，使用测试网络与测试配置，仅用于展示界面布局与交互。</sub>
+    </td>
+  </tr>
+</table>
 
-- 📊 **UDP Loss Resistance**: KCP/QUIC proxy optimizes latency and bandwidth in high packet loss environments  
-- 🔧 **Web Management**: Easy configuration and monitoring through web interface  
-- 🛠️ **Zero Config**: Simple deployment with statically linked executables  
+---
 
-## Quick Start
+## 功能说明
 
-### 📥 Installation
+### 1. 网络
 
-Choose the installation method that best suits your needs:
+- 查看 EasyTier 核心服务运行状态、网络总数与运行中数量。
+- 顶部运行拓扑卡展示当前运行网络的关键信息，点击进入运行状态页。
+- 网络列表展示全部网络实例，包含运行状态胶囊、网络名称与实例 ID。
+- 点击任意网络卡片统一进入配置编辑页，不再区分运行中或已停止。
+- 右上角「+」按钮新建网络配置。
 
-Linux (Recommended):
-```bash
-curl -fsSL "https://github.com/EasyTier/EasyTier/blob/main/script/install.sh?raw=true" | sudo bash -s install
-```
+### 2. 网络运行状态页
 
-Homebrew (MacOS/Linux):
-```bash
-brew tap brewforge/chinese
-brew install --cask easytier-gui
-```
+- 拓扑卡片展示网络名称、本机虚拟 IP、运行状态、下行 / 上行速率与直连节点统计。
+- 实时流量图表展示上下行速率变化。
+- 显示传输协议、本地监听地址、NAT 类型、EasyTier 核心版本。
+- 当前节点信息支持展开查看主机名、版本、网络 ID 等详情。
+- 节点列表展示对端节点、延迟、直连 / 中继状态、丢包率、流量与 NAT 类型。
+- 支持事件日志、VPN Portal 设备入口、禁用网络与删除网络。
+- 顶部只保留返回按钮，不显示网络标题和编辑入口，避免与配置页职责重叠。
 
-Windows (Recommended, run with administrator privileges):
-```powershell
-irm "https://github.com/EasyTier/EasyTier/blob/main/script/install.ps1?raw=true" | iex
-```
+### 3. 网络配置编辑页
 
-Install via cargo (Latest development version): 
-```bash
-cargo install --git https://github.com/EasyTier/EasyTier.git easytier
-```
+- 基础设置：虚拟 IPv4 地址与前缀、DHCP、网络名称、网络密码、安全模式、临时凭证。
+- 初始节点：以列表底部弹层的形式增删改节点地址。
+- 端口转发：在配置页内直接增删改规则，支持 `tcp` / `udp` 协议、监听地址与目标地址。
+- 高级设置：Flags 开关、Host WireGuard、监听地址列表、隧道与路由、MTU、SOCKS5、映射监听、退出节点等。
+- ACL 规则配置。
+- 「编辑为文件」：直接查看 / 编辑 TOML 配置，并支持导入配置文件。
+- 提供「运行网络」与「保存」操作；对运行中的实例保存修改时会覆盖重启生效。
+- 支持删除网络。
 
-Install prebuilt CLI tools with [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) (specify an existing release version):
-```bash
-cargo binstall --git https://github.com/EasyTier/EasyTier.git --version 2.6.4 easytier
-```
+### 4. 转发
 
-This installs `easytier-core` and `easytier-cli` using the repository's metadata, independently of crates.io publication. On Windows, also copy the DLL and driver files from the matching release ZIP beside the installed binaries; binstall only installs executables.
+- 顶部实例选择器为白底全宽圆角行，与下方卡片等宽，点击展开下拉菜单切换网络实例。
+- 通道总览：圆环展示已开启通道数量，分项列出子网代理 CIDR、端口转发、出口节点状态。
+- 三个通道分项支持直接开关：
+  - 子网代理 CIDR
+  - 端口转发
+  - 出口节点
+- 关闭已配置的子网代理或端口转发时弹出确认提示，确认后清空对应配置。
+- 「编辑转发设置」在当前页面以底部弹层打开，直接编辑同一份网络配置，不再跳转到配置页：
+  - 子网代理 CIDR chips 输入与删除
+  - 端口转发规则列表与独立编辑子弹层
+  - 出口节点开关与出口节点列表
+- 保存时对运行中的实例调用覆盖重启，对未运行实例只保存配置；失败自动回滚界面状态。
+- 提供 WireGuard 设备页面入口。
 
-[Install pre-built binary](https://github.com/EasyTier/EasyTier/releases) (Recommended, All platforms supported)
+### 5. 设置
 
-For a smaller executable, try [easytier-mini](https://github.com/EasyTier/easytier-mini), which supports basic TCP/UDP networking. See its documentation for supported features and usage.
+- 语言：简体中文 / English 即时切换。
+- 主题：跟随系统 / 浅色 / 深色。
+- 字号：小 / 标准 / 大。
+- 配置服务器：查看连接状态、修改服务器地址并保存。
+- 日志级别设置与日志相关入口。
 
-[Install via Docker](https://easytier.cn/en/guide/installation.html#installation-methods)
+---
 
-[Install OpenWrt ipk package](https://github.com/EasyTier/luci-app-easytier)
+## 本版本界面与交互改进
 
-Additional steps:
+- **iOS 风格移动端界面**：统一卡片圆角、分组标题、分隔线、胶囊状态、开关与底部弹层，移除桌面端冗余信息。
+- **统一字号体系**：移动端页面复用 rem 与公共 iOS 组件类，避免照搬参考页固定 px 导致字号偏大或窄屏裁切。
+- **窄屏适配**：针对 320dp / 360dp 屏幕修正图例、副标题与卡片内容溢出问题。
+- **长文本单行省略**：网络名称、主机名等长文本使用单行省略号截断，右侧状态胶囊固定不换行。
+- **底部弹层自适应高度**：编辑转发设置等短内容弹层不再强制撑满屏幕，内容过长时在弹层内部滚动。
+- **输入法避让**：底部编辑面板在输入法弹出时自动上移，避免输入框被遮挡。
+- **页内直接编辑**：转发相关配置在转发页内用底部弹层完成修改，保存后即时生效并回写配置。
+- **Android 返回键适配**：系统返回键与页面内返回按钮行为一致。
+- **精简 Android 前端入口**：Android 构建只打包移动端界面，不引入桌面端路由与重型主题依赖，减小安装包体积。
 
-[One-Click Register Service](https://easytier.cn/en/guide/network/oneclick-install-as-service.html) (Automatically start when the system boots and run in the background)
+---
 
-### 🚀 Basic Usage
+## 技术栈与项目结构
 
-#### Quick Networking with Shared Nodes
+- **壳与原生能力**：Tauri 2、Rust、Android WebView、Kotlin
+- **前端**：Vue 3、TypeScript、Vite 5、vue-i18n
+- **样式**：自定义 iOS 风格 CSS（rem 字号、CSS 变量主题）、少量 Tailwind
+- **核心能力**：EasyTier Rust 核心库、VPN Service、Android Management API
 
-EasyTier supports quick networking using shared public nodes. When you don't have a public IP, you can use the free shared nodes provided by the EasyTier community. Nodes will automatically attempt NAT traversal and establish P2P connections. When P2P fails, data will be relayed through shared nodes.
-
-When using shared nodes, each node entering the network needs to provide the same `--network-name` and `--network-secret` parameters as the unique identifier of the network.
-
-Taking two nodes as an example (Please use more complex network name to avoid conflicts):
-
-1. Run on Node A:
-
-```bash
-# Run with administrator privileges
-sudo easytier-core -d --network-name abc --network-secret abc -p tcp://<SharedNodeIP>:11010
-```
-
-2. Run on Node B:
-
-```bash
-# Run with administrator privileges
-sudo easytier-core -d --network-name abc --network-secret abc -p tcp://<SharedNodeIP>:11010
-```
-
-After successful execution, you can check the network status using `easytier-cli`:
+关键目录：
 
 ```text
-| ipv4         | hostname       | cost  | lat_ms | loss_rate | rx_bytes | tx_bytes | tunnel_proto | nat_type | id         | version         |
-| ------------ | -------------- | ----- | ------ | --------- | -------- | -------- | ------------ | -------- | ---------- | --------------- |
-| 10.126.126.1 | abc-1          | Local | *      | *         | *        | *        | udp          | FullCone | 439804259  | 2.6.2-70e69a38~ |
-| 10.126.126.2 | abc-2          | p2p   | 3.452  | 0         | 17.33 kB | 20.42 kB | udp          | FullCone | 390879727  | 2.6.2-70e69a38~ |
-|              | PublicServer_a | p2p   | 27.796 | 0.000     | 50.01 kB | 67.46 kB | tcp          | Unknown  | 3771642457 | 2.6.2-70e69a38~ |
+easytier-gui/
+├── index.android.html              # Android 移动端 HTML 入口
+├── vite.config.android.ts          # Android 专用 Vite 构建配置
+└── src/
+    ├── main.android.ts             # 移动端入口与中英文文案
+    ├── mobile/
+    │   ├── IosApp.vue              # 三标签页导航、路由与页面状态
+    │   ├── IosForwardTab.vue       # 转发页与页内编辑弹层
+    │   ├── IosStatusPage.vue       # 网络运行状态页
+    │   ├── IosConfigPage.vue       # 网络配置编辑页
+    │   ├── IosSettingsTab.vue      # 设置页
+    │   ├── IosMeshHero.vue         # 运行拓扑卡片
+    │   ├── IosTrafficChart.vue     # 实时流量图表
+    │   ├── IosGroup.vue            # iOS 分组容器
+    │   └── ios.css                 # 移动端公共样式与设计变量
+    └── composables/                # VPN、后台服务与移动端能力封装
+easytier-gui/src-tauri/gen/android/ # Android 原生工程
+docs/screenshots/                   # README 界面截图
 ```
 
-You can test connectivity between nodes:
+---
+
+## 从源码构建
+
+### 环境要求
+
+- Node.js 20+、pnpm 9+
+- Rust 工具链与 Android 目标（`aarch64-linux-android` / `x86_64-linux-android`）
+- Android SDK、NDK、JDK 17
+- Windows / Linux / macOS 均可构建，需提前配置好 `ANDROID_HOME`、`NDK_HOME`、`JAVA_HOME` 等环境变量
+
+### 1. 构建 Android 前端
 
 ```bash
-# Test connectivity
-ping 10.126.126.1
-ping 10.126.126.2
+cd easytier-gui
+pnpm install
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit
+node node_modules/vite/bin/vite.js build --config vite.config.android.ts
 ```
 
-Note: If you cannot ping through, it may be that the firewall is blocking incoming traffic. Please turn off the firewall or add allow rules.
+构建产物输出到 `easytier-gui/dist`，Android 入口会被重命名为 `index.html`。
 
-To improve availability, you can connect to multiple shared nodes simultaneously:
+### 2. 构建原生库并打包 APK
+
+前端资源会编译进 Rust 原生库，因此修改前端后需要重新构建原生库再打包。可使用 Tauri Android CLI：
 
 ```bash
-# Connect to multiple shared nodes
-sudo easytier-core -d --network-name abc --network-secret abc -p tcp://<SharedNodeIP1>:11010 -p udp://<SharedNodeIP2>:11010
+cd easytier-gui
+pnpm tauri android build --apk --target aarch64 --split-per-abi
+pnpm tauri android build --apk --target x86_64 --split-per-abi
 ```
 
-Once your network is set up successfully, you can easily configure it to start automatically on system boot. Refer to the [One-Click Register Service guide](https://easytier.cn/en/guide/network/oneclick-install-as-service.html) for step-by-step instructions on registering EasyTier as a system service.
+> 注意：Android 前端需使用 `vite.config.android.ts` 单独构建，并跳过 Tauri 默认的 `beforeBuildCommand`，否则会用桌面端入口覆盖 `dist`。
 
-#### Decentralized Networking
+### 3. 签名
 
-EasyTier is fundamentally decentralized, with no distinction between server and client. As long as one device can communicate with any node in the virtual network, it can join the virtual network. Here's how to set up a decentralized network:
+仓库不包含签名密钥文件。请在本地准备 `upload-keystore.jks` 与 `keystore.properties`，或使用自己的密钥对 APK 进行 `zipalign` 与 `apksigner` 签名。
 
-If you host nodes for yourself or your team, enable private mode (`--private-mode`) to prevent unauthorized networks from using them as relays. In a TOML config, set `private_mode = true` under `[flags]`. Before running the commands below, set the `NETWORK_SECRET` environment variable to the same strong random secret on each device.
+---
 
-1. Start First Node (Node A):
+## 声明与许可
 
-```bash
-# Start the first node
-sudo easytier-core -i 10.144.144.1 --private-mode --network-name mynet --network-secret "${NETWORK_SECRET:?}"
-```
-
-After startup, this node will listen on the following ports by default:
-- TCP: 11010
-- UDP: 11010
-- WebSocket: 11011
-- WebSocket SSL: 11012
-- WireGuard: 11013
-
-2. Connect Second Node (Node B):
-
-```bash
-# Connect to the first node using its public IP
-sudo easytier-core -i 10.144.144.2 --private-mode --network-name mynet --network-secret "${NETWORK_SECRET:?}" -p udp://FIRST_NODE_PUBLIC_IP:11010
-```
-
-3. Verify Connection:
-
-```bash
-# Test connectivity
-ping 10.144.144.2
-
-# View connected peers
-easytier-cli peer
-
-# View routing information
-easytier-cli route
-
-# View local node information
-easytier-cli node
-```
-
-For more nodes to join the network, they can connect to any existing node in the network using the `-p` parameter:
-
-```bash
-# Connect to any existing node using its public IP
-sudo easytier-core -i 10.144.144.3 --private-mode --network-name mynet --network-secret "${NETWORK_SECRET:?}" -p udp://ANY_EXISTING_NODE_PUBLIC_IP:11010
-```
-
-### 🔍 Advanced Features
-
-#### Subnet Proxy
-
-Assuming the network topology is as follows, Node B wants to share its accessible subnet 10.1.1.0/24 with other nodes:
-
-```mermaid
-flowchart LR
-
-subgraph Node A Public IP 22.1.1.1
-nodea[EasyTier<br/>10.144.144.1]
-end
-
-subgraph Node B
-nodeb[EasyTier<br/>10.144.144.2]
-end
-
-id1[[10.1.1.0/24]]
-
-nodea <--> nodeb <-.-> id1
-```
-
-To share a subnet, add the `-n` parameter when starting EasyTier:
-
-```bash
-# Share subnet 10.1.1.0/24 with other nodes
-sudo easytier-core -i 10.144.144.2 -n 10.1.1.0/24
-```
-
-Subnet proxy information will automatically sync to each node in the virtual network, and each node will automatically configure the corresponding route. You can verify the subnet proxy setup:
-
-1. Check if the routing information has been synchronized (the proxy_cidrs column shows the proxied subnets):
-
-```bash
-# View routing information
-easytier-cli route
-```
-
-![Routing Information](/assets/image-3.png)
-
-2. Test if you can access nodes in the proxied subnet:
-
-```bash
-# Test connectivity to proxied subnet
-ping 10.1.1.2
-```
-
-#### WireGuard Integration
-
-EasyTier can act as a WireGuard server, allowing any device with a WireGuard client (including iOS and Android) to access the EasyTier network. Here's an example setup:
-
-```mermaid
-flowchart LR
-
-ios[[iPhone<br/>WireGuard Installed]]
-
-subgraph Node A Public IP 22.1.1.1
-nodea[EasyTier<br/>10.144.144.1]
-end
-
-subgraph Node B
-nodeb[EasyTier<br/>10.144.144.2]
-end
-
-id1[[10.1.1.0/24]]
-
-ios <-.-> nodea <--> nodeb <-.-> id1
-```
-
-1. Start EasyTier with WireGuard portal enabled:
-
-```bash
-# Register one WireGuard client as virtual peer 10.144.144.3
-sudo easytier-core -i 10.144.144.1 \
-  --network-secret portal-secret \
-  --vpn-portal wg://0.0.0.0:11013 \
-  --vpn-portal-private-key "$(wg genkey)" \
-  --vpn-portal-client phone=10.144.144.3
-```
-
-2. Get WireGuard client configuration:
-
-```bash
-# Get WireGuard client configuration
-easytier-cli vpn-portal
-```
-
-3. In the output configuration, replace a wildcard `Peer.Endpoint` with the
-   public IP/domain of your EasyTier node, then import it. `Interface.Address`
-   is local to that WireGuard client and may be changed to any IPv4 address;
-   EasyTier translates it to the registered virtual-peer address.
-
-#### Self-Hosted Public Shared Node
-
-You can run your own public shared node to help other nodes discover each other. A public shared node is just a regular EasyTier network (with same network name and secret) that other networks can connect to.
-
-If you intend to offer a public relay to other networks, leave private mode off (the default). Set the `NETWORK_SECRET` environment variable to your own strong random secret before starting the node.
-
-```bash
-# No need to specify IPv4 address for public shared nodes
-sudo easytier-core --network-name mysharednode --network-secret "${NETWORK_SECRET:?}"
-```
-
-## Related Projects
-
-- [ZeroTier](https://www.zerotier.com/): A global virtual network for connecting devices.
-- [TailScale](https://tailscale.com/): A VPN solution aimed at simplifying network configuration.
-
-### Contact Us
-
-- 💬 **[Telegram Group](https://t.me/easytier)**
-- 👥 **[QQ Group]**
-  - No.1 [949700262](https://qm.qq.com/q/wFoTUChqZW)
-  - No.2 [837676408](https://qm.qq.com/q/4V33DrfgHe)
-  - No.3 [957189589](https://qm.qq.com/q/YNyTQjwlai)
-
-## License
-
-EasyTier is released under the [LGPL-3.0](https://github.com/EasyTier/EasyTier/blob/main/LICENSE).
-
-## Responsible Use
-
-Use EasyTier only for lawful purposes and in compliance with applicable laws
-and regulations. You are responsible for ensuring that you are authorized to
-connect to and administer the networks and devices involved.
-
-## Sponsor
-
-CDN acceleration and security protection for this project are sponsored by Tencent EdgeOne.
-
-<p align="center">
-  <a href="https://edgeone.ai/?from=github" target="_blank">
-    <img src="assets/edgeone.png" width="200" alt="EdgeOne Logo">
-  </a>
-</p>
-
-Special thanks to [Langlang Cloud](https://langlangy.cn/?i26c5a5)  and [RainCloud](https://www.rainyun.com/NjM0NzQ1_) for sponsoring our public servers.
-We also thank [Linfeng Cloud (林枫云)](https://www.dkdun.cn/aff/RZGBFYSW) for supporting EasyTier.
-
-<p align="center">
-<a href="https://langlangy.cn/?i26c5a5" target="_blank">
-<img src="assets/langlang.png" width="200">
-</a>
-<a href="https://langlangy.cn/?i26c5a5" target="_blank">
-<img src="assets/raincloud.png" width="200">
-</a>
-<a href="https://www.dkdun.cn/aff/RZGBFYSW" target="_blank">
-<img src="assets/linfengyun.png" width="200" alt="林枫云">
-</a>
-</p>
-
-
-If you find EasyTier helpful, please consider sponsoring us. Software development and maintenance require a lot of time and effort, and your sponsorship will help us better maintain and improve EasyTier.
-
-<p align="center">
-<img src="assets/wechat.png" width="200">
-<img src="assets/alipay.png" width="200">
-</p>
+- 本项目基于 [EasyTier](https://github.com/EasyTier/EasyTier) 修改，感谢 EasyTier 团队与社区的开源工作。
+- 本项目沿用上游许可证，详见 [LICENSE](LICENSE)（LGPL-3.0）。
+- 本项目与 EasyTier 官方无隶属关系；使用中遇到的问题请先确认是否由本 Android 定制版引入。

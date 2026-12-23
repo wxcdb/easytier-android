@@ -10,12 +10,16 @@
       "import": "./dist/easytier-frontend-lib.js",
       "require": "./dist/easytier-frontend-lib.umd.cjs"
     },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
     "./*.css": "./dist/*.css"
   },
   "scripts": {
     "codegen:proto": "node scripts/codegen-proto.mjs",
     "dev": "pnpm codegen:proto && vite",
-    "build": "pnpm codegen:proto && vue-tsc -b && vite build",
+    "build": "pnpm codegen:proto && vue-tsc -b && vite build && vite build --config vite.core.config.ts",
     "test": "pnpm test:config-ui && pnpm test:network-config",
     "test:config-ui": "pnpm codegen:proto && vitest run --config vitest.config.ts",
     "test:network-config": "pnpm build && node scripts/test-network-config.mjs",
@@ -25,8 +29,6 @@
     "@primeuix/themes": "^1.2.3",
     "@protobuf-ts/runtime": "2.11.1",
     "@protobuf-ts/runtime-rpc": "2.11.1",
-    "@tauri-apps/plugin-dialog": "2.7.3",
-    "@tauri-apps/plugin-fs": "2.5.2",
     "@vueuse/core": "^11.1.0",
     "axios": "^1.13.5",
     "chart.js": "^4.5.0",

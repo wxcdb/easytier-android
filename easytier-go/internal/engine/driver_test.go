@@ -15,8 +15,6 @@ type recordingCore struct {
 	calls []string
 }
 
-func (*recordingCore) ValidateEnvironmentUpdate(context.Context, []byte) error { return nil }
-
 func (*recordingCore) Start(context.Context) error { return nil }
 func (*recordingCore) Stop(context.Context) error  { return nil }
 func (core *recordingCore) Drive(context.Context) (coreabi.State, error) {

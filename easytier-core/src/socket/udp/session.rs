@@ -23,10 +23,7 @@ use crate::{
 use super::{
     MAX_UDP_SESSION_DATAGRAM_SIZE, UDP_SESSION_QUEUE_CAPACITY,
     packet::{new_data_packet, udp_session_payload_len},
-    virtual_socket::{
-        PreferredIpv6Source, UdpBindOptions, UdpSocketRecvMeta, VirtualUdpSocket,
-        send_to_with_pinned_source,
-    },
+    virtual_socket::{PreferredIpv6Source, UdpBindOptions, UdpSocketRecvMeta, VirtualUdpSocket},
 };
 
 #[derive(Debug)]
@@ -363,12 +360,6 @@ pub(super) struct UdpSessionRegistryEntry {
     pub(super) close: watch::Sender<bool>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct UdpSessionSack {
-    pub(super) recv_addr: SocketAddr,
-    pub(super) dst_ip: Option<IpAddr>,
-}
-
 #[derive(Debug, Clone)]
 pub(super) struct PendingUdpSessionConnect {
     pub(super) expected_addr: SocketAddr,
@@ -376,7 +367,7 @@ pub(super) struct PendingUdpSessionConnect {
     pub(super) session_key: Arc<StdMutex<Option<UdpSessionKey>>>,
     pub(super) entry: UdpSessionRegistryEntry,
     pub(super) control: mpsc::Sender<UdpConnectControl>,
-    pub(super) sack: watch::Sender<Option<UdpSessionSack>>,
+    pub(super) sack: watch::Sender<Option<SocketAddr>>,
 }
 
 #[derive(Debug)]
@@ -587,7 +578,6 @@ impl UdpSession {
         socket: Arc<S>,
         local_addr: SocketAddr,
         peer_addr: SocketAddr,
-        local_src_ip: Option<IpAddr>,
         kind: UdpSessionKind,
         codec: UdpSessionCodec,
         rings: UdpSessionRingParts,
@@ -603,7 +593,6 @@ impl UdpSession {
         let send_task = tokio::spawn(forward_udp_session_to_socket(
             socket,
             peer_addr,
-            local_src_ip,
             codec,
             rings.session_send_rx,
             close.clone(),
@@ -846,7 +835,6 @@ pub(super) enum UdpSessionEnqueuePolicy {
 async fn forward_udp_session_to_socket<S>(
     socket: Arc<S>,
     peer_addr: SocketAddr,
-    local_src_ip: Option<IpAddr>,
     codec: UdpSessionCodec,
     mut outgoing: RingSocketReceiver<UdpSessionOutbound>,
     close: UdpSessionClose,
@@ -899,8 +887,7 @@ async fn forward_udp_session_to_socket<S>(
                 (datagram, None)
             }
         };
-        match send_to_with_pinned_source(socket.as_ref(), &datagram, peer_addr, local_src_ip).await
-        {
+        match socket.send_to(&datagram, peer_addr).await {
             Ok(_) => {
                 if let Some((completion, payload_len)) = completion {
                     let _ = completion.send(Ok(payload_len));
@@ -1030,7 +1017,6 @@ mod tests {
                 socket.clone(),
                 local_addr,
                 peer_addr,
-                None,
                 kind,
                 UdpSessionCodec::Identity,
                 rings,

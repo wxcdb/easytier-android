@@ -32,10 +32,11 @@ use crate::{
     tunnel::{
         Tunnel, TunnelError, ZCPacketStream,
         mpsc::{MpscTunnel, MpscTunnelSender},
+        ring::create_ring_tunnel_pair,
     },
 };
 
-use super::{RpcTransactId, Transport, create_rpc_tunnel_pair};
+use super::{RpcTransactId, Transport};
 
 static CUR_TID: LazyLock<AtomicI64> = LazyLock::new(|| AtomicI64::new(rand::random()));
 
@@ -105,7 +106,7 @@ impl Default for Client {
 
 impl Client {
     pub fn new() -> Self {
-        let (ring_a, ring_b) = create_rpc_tunnel_pair();
+        let (ring_a, ring_b) = create_ring_tunnel_pair();
         Self {
             mpsc: Mutex::new(MpscTunnel::new(ring_a, None)),
             transport: Mutex::new(MpscTunnel::new(ring_b, None)),

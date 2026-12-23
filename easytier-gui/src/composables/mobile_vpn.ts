@@ -1,6 +1,6 @@
 import type { MobileTunConfig } from './backend'
 import { addPluginListener } from '@tauri-apps/api/core'
-import { Utils } from 'easytier-frontend-lib'
+import { Utils } from 'easytier-frontend-lib/core'
 import {
   consume_vpn_tile_action,
   get_vpn_status,

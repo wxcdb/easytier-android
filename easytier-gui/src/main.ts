@@ -1,15 +1,7 @@
-import Aura from '@primeuix/themes/aura';
-import PrimeVue from 'primevue/config';
-
-import EasyTierFrontendLib, { I18nUtils } from 'easytier-frontend-lib';
-import { createRouter, createWebHistory } from 'vue-router/auto';
-import { routes } from 'vue-router/auto-routes';
-import App from '~/App.vue';
-
-import 'easytier-frontend-lib/style.css';
-import { ConfirmationService, DialogService, ToastService } from 'primevue';
-import '~/styles.css';
-
+import { createRouter, createWebHistory } from 'vue-router/auto'
+import { routes } from 'vue-router/auto-routes'
+import { type } from '@tauri-apps/plugin-os'
+import App from '~/App.vue'
 
 if (import.meta.env.PROD) {
   document.addEventListener('keydown', (event) => {
@@ -27,11 +19,31 @@ if (import.meta.env.PROD) {
   })
 }
 
-async function main() {
-  await I18nUtils.loadLanguageAsync(I18nUtils.preferredLanguage())
+async function mainAndroid() {
+  const { I18nUtils } = await import('easytier-frontend-lib/core')
+  await I18nUtils.loadLanguageAsync(localStorage.getItem('lang') || 'en')
+  document.documentElement.classList.add('ios-platform')
+  await import('~/mobile/ios.css')
 
   const app = createApp(App)
+  app.use(createPinia())
+  app.use(I18nUtils.i18n)
+  app.mount('#app')
+}
 
+async function mainDesktop() {
+  const Aura = (await import('@primeuix/themes/aura')).default
+  const PrimeVue = (await import('primevue/config')).default
+  const { ConfirmationService, DialogService, ToastService } = await import('primevue')
+  const lib = await import('easytier-frontend-lib')
+  const EasyTierFrontendLib = lib.default
+  const { I18nUtils } = lib
+  await import('easytier-frontend-lib/style.css')
+  await import('~/styles.css')
+
+  await I18nUtils.loadLanguageAsync(localStorage.getItem('lang') || 'en')
+
+  const app = createApp(App)
   const router = createRouter({
     history: createWebHistory(),
     routes,
@@ -40,7 +52,6 @@ async function main() {
   app.use(router)
   app.use(createPinia())
   app.use(EasyTierFrontendLib)
-  // app.use(i18n, { useScope: 'global' })
   app.use(PrimeVue, {
     theme: {
       preset: Aura,
@@ -58,6 +69,14 @@ async function main() {
   app.use(DialogService)
   app.use(ConfirmationService)
   app.mount('#app')
+}
+
+async function main() {
+  if (type() === 'android') {
+    await mainAndroid()
+  } else {
+    await mainDesktop()
+  }
 }
 
 main()

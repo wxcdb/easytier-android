@@ -13,7 +13,6 @@ type streamState struct {
 	readQueue   []*readOperation
 	readRunning bool
 	readReady   bool
-	readBuf     []byte
 	readData    []byte
 	readErr     error
 
@@ -36,8 +35,8 @@ type writeOperation struct {
 }
 
 type streamReadTask struct {
-	buffer []byte
-	stream *streamState
+	capacity uint32
+	stream   *streamState
 }
 
 func newStreamState(connection net.Conn) *streamState {
@@ -46,7 +45,7 @@ func newStreamState(connection net.Conn) *streamState {
 
 func (task streamReadTask) launch(reactor *Reactor) {
 	if task.stream != nil {
-		go reactor.runStreamRead(task.buffer, task.stream)
+		go reactor.runStreamRead(task.capacity, task.stream)
 	}
 }
 
@@ -86,40 +85,25 @@ func (reactor *Reactor) prepareStreamReadLocked(stream *streamState) streamReadT
 		len(stream.readQueue) == 0 {
 		return streamReadTask{}
 	}
-	capacity := int(stream.readQueue[0].capacity)
-	if cap(stream.readBuf) < capacity {
-		stream.readBuf = make([]byte, capacity)
-	}
-	buffer := stream.readBuf[:capacity]
 	stream.readRunning = true
 	reactor.workers.Add(1)
 	return streamReadTask{
-		buffer: buffer,
-		stream: stream,
+		capacity: stream.readQueue[0].capacity,
+		stream:   stream,
 	}
 }
 
 func (reactor *Reactor) runStreamRead(
-	buffer []byte,
+	capacity uint32,
 	stream *streamState,
 ) {
 	defer reactor.workers.Done()
+	buffer := make([]byte, capacity)
 	n, err := stream.connection.Read(buffer)
-	if errors.Is(err, io.EOF) {
-		err = nil
-	}
 
 	reactor.mu.Lock()
 	stream.readRunning = false
-	if stream.closed && len(stream.readQueue) == 0 {
-		stream.readBuf = nil
-		stream.readData = nil
-		stream.readErr = nil
-		stream.readReady = false
-		reactor.mu.Unlock()
-		return
-	}
-	stream.readData = buffer[:n]
+	stream.readData = append(stream.readData[:0], buffer[:n]...)
 	stream.readErr = err
 	stream.readReady = true
 	ready := len(stream.readQueue) > 0
@@ -130,50 +114,37 @@ func (reactor *Reactor) runStreamRead(
 }
 
 func (reactor *Reactor) TakeRead(operation uint64) ([]byte, error) {
-	var data []byte
-	err := reactor.TakeReadInto(operation, func(chunk []byte, _ error) {
-		data = append([]byte(nil), chunk...)
-	})
-	return data, err
-}
-
-func (reactor *Reactor) TakeReadInto(operation uint64, consume func([]byte, error)) error {
 	reactor.mu.Lock()
 	waiter, exists := reactor.reads[operation]
 	if !exists || reactor.operations[operation] != operationRead {
 		reactor.mu.Unlock()
-		return ErrInvalid
+		return nil, ErrInvalid
 	}
 	stream := waiter.stream
 	if len(stream.readQueue) == 0 || stream.readQueue[0] != waiter {
 		reactor.mu.Unlock()
-		return ErrPending
+		return nil, ErrPending
 	}
 	if !stream.readAvailableLocked() {
 		reactor.mu.Unlock()
-		return ErrPending
+		return nil, ErrPending
 	}
 
+	var data []byte
 	var err error
 	if stream.readReady {
 		take := len(stream.readData)
 		if take > int(waiter.capacity) {
 			take = int(waiter.capacity)
 		}
-		chunk := stream.readData[:take]
+		data = append([]byte(nil), stream.readData[:take]...)
 		if take == len(stream.readData) {
 			stream.readData = nil
 			err = stream.readErr
 			stream.readErr = nil
 			stream.readReady = false
-			if stream.closed {
-				stream.readBuf = nil
-			}
 		} else {
 			stream.readData = stream.readData[take:]
-		}
-		if consume != nil {
-			consume(chunk, err)
 		}
 	} else {
 		err = net.ErrClosed
@@ -194,7 +165,10 @@ func (reactor *Reactor) TakeReadInto(operation uint64, consume func([]byte, erro
 	if ready {
 		reactor.signalCompletion()
 	}
-	return err
+	if errors.Is(err, io.EOF) {
+		err = nil
+	}
+	return data, err
 }
 
 func (reactor *Reactor) cancelStreamReadLocked(
@@ -368,9 +342,6 @@ func removeWriteOperation(
 
 func (reactor *Reactor) closeStreamLocked(stream *streamState) bool {
 	stream.closed = true
-	if !stream.readRunning && !stream.readReady {
-		stream.readBuf = nil
-	}
 	ready := len(stream.readQueue) > 0 && stream.readAvailableLocked()
 	for _, request := range stream.writeQueue {
 		request.data = nil
@@ -387,7 +358,6 @@ func (reactor *Reactor) closeStreamLocked(stream *streamState) bool {
 
 func (stream *streamState) shutdownLocked() {
 	stream.closed = true
-	stream.readBuf = nil
 	stream.readQueue = nil
 	stream.writeQueue = nil
 }

@@ -216,9 +216,6 @@ pub enum MetricName {
     CompressionBytesTxAfter,
 
     TcpProxyConnect,
-
-    /// Sends rejected because a peer connection's ordinary send queue was full
-    PeerSendQueueFull,
 }
 
 impl fmt::Display for MetricName {
@@ -329,8 +326,6 @@ impl fmt::Display for MetricName {
             MetricName::CompressionBytesTxAfter => write!(f, "compression_bytes_tx_after"),
 
             MetricName::TcpProxyConnect => write!(f, "tcp_proxy_connect"),
-
-            MetricName::PeerSendQueueFull => write!(f, "peer_send_queue_full"),
         }
     }
 }

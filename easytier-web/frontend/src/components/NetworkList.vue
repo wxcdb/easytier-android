@@ -50,7 +50,6 @@ const createVisible = ref(false);
 const creating = ref(false);
 const createForm = ref({
     display_name: '',
-    network_secret: '',
     virtual_cidr: '',
     secure_mode: false,
 });
@@ -95,7 +94,6 @@ onUnmounted(() => {
 const openCreate = () => {
     createForm.value = {
         display_name: '',
-        network_secret: '',
         virtual_cidr: '',
         // The built-in gateway speaks the Noise handshake; third-party
         // peers of advanced networking may not, so secure mode defaults on
@@ -134,8 +132,7 @@ const createNetwork = async () => {
                 secure_mode: createForm.value.secure_mode,
             };
         }
-        // An empty secret lets the server generate one.
-        const detail = await api?.create_network(settings, createForm.value.network_secret.trim() || undefined);
+        const detail = await api?.create_network(settings);
         createVisible.value = false;
         await loadNetworks();
         if (detail) {
@@ -212,11 +209,6 @@ const openNetwork = (network: CentralNetworkSummary) => {
                     <InputText id="network-display-name" v-model="createForm.display_name" />
                 </div>
                 <div class="flex flex-col gap-1">
-                    <label for="create-network-secret">{{ t('network_secret') }}</label>
-                    <InputText id="create-network-secret" v-model="createForm.network_secret"
-                        :placeholder="t('web.network_list.network_secret_placeholder')" />
-                </div>
-                <div class="flex flex-col gap-1">
                     <div class="flex items-center">
                         <label for="network-cidr">{{ t('web.network_list.virtual_cidr') }}</label>
                         <span class="pi pi-question-circle ml-2 self-center" v-tooltip="t('web.network_list.virtual_cidr_hint')"></span>
@@ -236,7 +228,7 @@ const openNetwork = (network: CentralNetworkSummary) => {
                         <span class="pi pi-question-circle ml-2 self-center" v-tooltip="t('initial_nodes_help')"></span>
                     </div>
                     <div class="items-center flex flex-col p-fluid gap-y-2">
-                        <UrlListInput id="initial-nodes" v-model="initialNodes" :protos="protos" :derp-map-api="api"
+                        <UrlListInput id="initial-nodes" v-model="initialNodes" :protos="protos"
                             defaultUrl="tcp://:11010" :add-label="t('add_initial_node')"
                             :placeholder="t('initial_node_placeholder')" />
                     </div>

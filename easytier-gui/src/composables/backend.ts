@@ -1,7 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { type } from '@tauri-apps/plugin-os'
-import { Api, NetworkTypes } from 'easytier-frontend-lib'
-import { GetNetworkMetasResponse } from 'node_modules/easytier-frontend-lib/dist/modules/api'
+import { Api, NetworkTypes } from 'easytier-frontend-lib/core'
 import { type ConfigSource, normalizeConfigSource } from './config_source'
 import type { OperationOutcome, ManagementStatus } from './management_status'
 
@@ -129,10 +128,6 @@ export async function saveNetworkConfig(cfg: NetworkConfig) {
   return await invoke('save_network_config', { cfg: NetworkTypes.toBackendNetworkConfig(cfg) })
 }
 
-export function importDerpMap(source: string) {
-  return invoke<string[]>('import_derp_map', { source })
-}
-
 export async function validateConfig(cfg: NetworkConfig) {
   return await invoke<ValidateConfigResponse>('validate_config', { cfg: NetworkTypes.toBackendNetworkConfig(cfg) })
 }
@@ -154,7 +149,7 @@ export async function sendConfigs(enabledNetworks: string[]) {
 }
 
 export async function getNetworkMetas(instanceIds: string[]) {
-  return await invoke<GetNetworkMetasResponse>('get_network_metas', { instanceIds })
+  return await invoke<Api.GetNetworkMetasResponse>('get_network_metas', { instanceIds })
 }
 
 export async function initService(opts?: ServiceOptions) {

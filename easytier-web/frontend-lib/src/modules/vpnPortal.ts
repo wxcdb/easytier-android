@@ -14,12 +14,69 @@ export function createVpnPortalConfig(): VpnPortalConfig {
   }
 }
 
-export function vpnPortalListener(listener: string): URL | undefined {
-  try {
-    return new URL(listener.includes('://') ? listener : `wg://${listener}`)
-  } catch {
-    return undefined
+export interface VpnPortalListener {
+  hostname: string
+  port: string
+}
+
+function isUnspecifiedIpv6(hostname: string): boolean {
+  if (!hostname.startsWith('[') || !hostname.endsWith(']')) return false
+  return hostname.slice(1, -1).split(':').every(group => group === '' || group === '0')
+}
+
+function isUnspecifiedHost(hostname: string): boolean {
+  return hostname === '0.0.0.0' || isUnspecifiedIpv6(hostname)
+}
+
+// Parse without relying on `new URL()` for non-special schemes: some WebViews
+// (and older Chromium builds) leave hostname/port empty for `wg://host:port`.
+export function vpnPortalListener(listener: string): VpnPortalListener | undefined {
+  let input = listener.trim()
+  if (!input) return undefined
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\//.exec(input)
+  if (scheme) {
+    if (scheme[1].toLowerCase() !== 'wg') return undefined
+    input = input.slice(scheme[0].length)
   }
+  if (!input || /[\s/#?@]/.test(input)) return undefined
+
+  let hostname = ''
+  let port = ''
+  if (input.startsWith('[')) {
+    const end = input.indexOf(']')
+    if (end < 0) return undefined
+    hostname = input.slice(0, end + 1)
+    const rest = input.slice(end + 1)
+    if (rest) {
+      if (!rest.startsWith(':')) return undefined
+      port = rest.slice(1)
+    }
+  } else {
+    const colon = input.lastIndexOf(':')
+    if (colon >= 0) {
+      if (input.indexOf(':') !== colon) return undefined
+      hostname = input.slice(0, colon)
+      port = input.slice(colon + 1)
+    } else {
+      hostname = input
+    }
+  }
+
+  hostname = hostname.trim().toLowerCase()
+  port = port.trim()
+  if (!hostname) return undefined
+  if (port && (!/^\d+$/.test(port) || Number(port) > 65535)) return undefined
+  if (hostname.startsWith('[')) {
+    // `new URL` only canonicalizes (and validates) IPv6 literals for special schemes.
+    try {
+      const canonical = new URL(`http://${hostname}/`).hostname
+      if (!canonical.startsWith('[')) return undefined
+      hostname = canonical
+    } catch {
+      return undefined
+    }
+  }
+  return { hostname, port }
 }
 
 export function vpnPortalEndpoint(listener: string, node?: NodeInfo): string {
@@ -30,16 +87,14 @@ export function vpnPortalEndpoint(listener: string, node?: NodeInfo): string {
   const ipv6 = node?.ips?.public_ipv6
   const publicIpv6 = ipv6 && [ipv6.part1, ipv6.part2, ipv6.part3, ipv6.part4].some(part => part)
     ? `[${ipv6ToString(ipv6)}]` : ''
-  const wildcard = url.hostname === '0.0.0.0' || url.hostname === '[::]'
+  const wildcard = isUnspecifiedHost(url.hostname)
   const host = wildcard ? ipv4 || publicIpv6 : url.hostname
   return host ? `${host}:${url.port}` : ''
 }
 
 export function normalizeVpnPortalEndpoint(value: string, port: string): string {
-  const input = value.trim()
-  if (!input || /[\s/#?@]/.test(input)) return ''
-  const url = vpnPortalListener(input)
-  if (!url || ['0.0.0.0', '[::]'].includes(url.hostname)) return ''
+  const url = vpnPortalListener(value)
+  if (!url || isUnspecifiedHost(url.hostname)) return ''
   const resolvedPort = url.port || port
   if (!resolvedPort || Number(resolvedPort) < 1 || Number(resolvedPort) > 65535) return ''
   return `${url.hostname}:${resolvedPort}`

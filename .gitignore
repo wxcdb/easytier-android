@@ -50,3 +50,9 @@ easytier-gui/src-tauri/*.sys
 # contrib
 go.sum
 .test-env/
+
+# Local release outputs and signing material
+/release-apk/
+*.idsig
+easytier-gui/src-tauri/gen/android/app/upload-keystore.jks
+easytier-gui/src-tauri/gen/android/keystore.properties

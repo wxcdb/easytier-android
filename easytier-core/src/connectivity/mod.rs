@@ -5,8 +5,6 @@ use std::fmt::Debug;
 use url::Url;
 
 pub mod composite;
-#[cfg(feature = "derp")]
-pub mod derp;
 pub mod direct;
 pub mod hole_punch;
 // Kept public: the host-driven adapter chain is WASI-only production code

@@ -19,3 +19,9 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Keep the local Tauri VPN service plugin and app classes (loaded by name via JNI/reflection).
+-keep class com.plugin.vpnservice.** { *; }
+-keep class com.kkrainbow.easytier.** { *; }
+-keepclasseswithmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
